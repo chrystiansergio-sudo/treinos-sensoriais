@@ -90,3 +90,24 @@ input{width:100%;background:var(--soft);border:1.5px solid var(--line);border-ra
 .mini.round span{border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;padding:0}
 .mini.sq{display:grid;grid-template-columns:repeat(2,40px)}.mini.sq span{height:40px;border:0}
 .mini.sq3{display:grid;grid-template-columns:repeat(3,30px)}.mini.sq3 span{min-width:0;padding:3px}
+
+/* ícones, plano do dia, cadastro */
+.ic{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.14em;flex:none}
+.avatar{display:flex;align-items:center;justify-content:center;color:var(--blue)}
+#nav .ic{width:24px;height:24px;opacity:.7}#nav .on .ic{opacity:1;transform:scale(1.15)}
+.tile .go>em,h1 .ic{color:var(--c,var(--blue))}.star .ic{display:block;fill:currentColor}.send{color:var(--blue)}
+.banner em{display:flex;font-size:42px}
+.week button{text-align:center;font-size:11px;color:var(--mut);padding:2px 4px;border-radius:10px}.week button.sel{background:#fff;color:var(--tx);font-weight:800;box-shadow:0 0 0 2px var(--or)}
+.week i .ic{vertical-align:middle}
+.plano{display:flex;gap:13px;align-items:center;width:100%;text-align:left;border:2px solid var(--c);border-radius:18px;padding:14px;margin-top:10px;background:linear-gradient(170deg,#fff,var(--soft))}
+.plano .bola{width:52px;height:52px;border-radius:15px;background:var(--c);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;flex:none}
+.plano .txt{display:flex;flex-direction:column;min-width:0}.plano small{font-weight:800;color:var(--c);font-size:11px}.plano b{font-size:17px}.plano .txt span{color:var(--mut);font-size:13px}
+.plano.ok{border-color:#16a34a;background:#f0fdf4}.plano.ok .bola{background:#16a34a}
+.selo{width:84px;height:84px;border-radius:50%;background:#16a34a;color:#fff;font-size:50px;display:flex;align-items:center;justify-content:center;margin:0 auto 6px}
+label.foto{display:block;text-align:center;cursor:pointer}.previa{width:100%;border-radius:16px;display:block}
+.pos{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#fff;border:1.5px solid var(--line);align-items:center;justify-content:center;font-size:12px;margin-right:4px}
+.p1{background:#fbbf24}.p2{background:#d1d5db}.p3{background:#fdba74}
+#cadastro label{display:block;font-weight:700;font-size:14px;margin-top:12px}
+select{width:100%;background:var(--soft);border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;color:var(--tx)}
+#cadastro input,#cadastro select{margin-top:5px;font-weight:400}.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+a.chip{text-decoration:none;color:var(--tx);text-align:center}

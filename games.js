@@ -66,7 +66,7 @@ const GAMES = {
     how: o => [{ tinta: 'Fale em voz alta a cor da TINTA, não a palavra.', palavra: 'Fale a PALAVRA escrita, ignore a cor da tinta.', fundo: 'Fale a cor do FUNDO, ignore a palavra.', mista: 'Leia o aviso em cima: às vezes é a TINTA, às vezes a PALAVRA.' }[o.modo || 'tinta'], 'Depois toque em ✓ se acertou ou ✗ se errou.', 'Não pare o exercício para pensar.'],
     demo: o => { const m = o.modo || 'tinta', ok = { tinta: 'AZUL', palavra: 'VERMELHO', fundo: 'VERDE', mista: 'AZUL' }[m];
       const tela = m === 'fundo' ? `<div class="big chipbg" style="background:#16a34a;color:#fff">VERMELHO</div>` : (m === 'mista' ? '<div class="hint">diga a TINTA</div>' : '') + txt('VERMELHO', '#2563eb');
-      return [fr(tela, 'Aparece a palavra'), fr(tela + txt(`🗣 "${ok}"`), `Diga: ${ok}`), fr(tela + btns(['✗', '✓'], '✓'), 'Toque em ✓')]; },
+      return [fr(tela, 'Aparece a palavra'), fr(tela + txt(`"${ok}"`), `Diga: ${ok}`), fr(tela + btns(['✗', '✓'], '✓'), 'Toque em ✓')]; },
     run(stage, o, api) {
       const show = () => {
         const word = pick(CORES), ink = pick(CORES.filter(c => c !== word)), bg = pick(CORES.filter(c => c !== word && c !== ink));
@@ -130,7 +130,7 @@ const GAMES = {
   freio: { nome: 'Freio de Mão', icon: '✋', cat: 'Controle de impulso', desc: 'Toque quando puder, segure quando não puder.',
     how: o => [{ cor: 'VERDE: toque rápido. VERMELHO: não toque.', invertido: 'Ao contrário: toque no VERMELHO e segure no VERDE.', par: 'Toque só nos números PARES.', fruta: 'Toque só quando for uma FRUTA.', bola: 'Toque na ⚽. Não toque nas outras bolas.' }[o.modo || 'cor'], 'Seja rápido, mas pense antes.', 'Segurar o toque na hora certa também vale ponto.'],
     demo: o => { const m = o.modo || 'cor', yes = { cor: '🟢', invertido: '🔴', par: '8', fruta: '🍌', bola: '⚽' }[m], no = { cor: '🔴', invertido: '🟢', par: '7', fruta: '🚗', bola: '🏀' }[m];
-      return [fr(txt(yes), 'Este pode'), fr(txt(yes) + btns(['👆'], '👆'), 'Toque!'), fr(txt(no), 'Este não: não toque')]; },
+      return [fr(txt(yes), 'Este pode'), fr(txt(yes) + btns(['Toque'], 'Toque'), 'Toque!'), fr(txt(no), 'Este não: não toque')]; },
     run(stage, o, api) {
       const show = () => {
         const go = Math.random() < [.75, .7, .65][o.lv], m = o.modo || 'cor';
@@ -185,7 +185,7 @@ const GAMES = {
   mochila: { nome: 'Memória na Mochila', icon: '🎒', cat: 'Memória', desc: 'Guarde, faça o movimento e responda.',
     how: o => ['Memorize o que aparece na tela.', 'Faça o exercício enquanto guarda na cabeça.', o.ordem === 'inv' ? 'Escolha a sequência AO CONTRÁRIO.' : o.ordem === 'cresc' ? 'Escolha a sequência em ordem CRESCENTE.' : 'Escolha a sequência certa.'],
     demo: o => { const right = o.ordem === 'inv' ? '2 9 5' : o.ordem === 'cresc' ? '2 5 9' : '5 9 2';
-      return [fr(txt('5 9 2'), 'Memorize'), fr(txt('🏋️'), 'Faça o exercício'), fr(btns(['9 5 2', right], right), `Escolha: ${right}`)]; },
+      return [fr(txt('5 9 2'), 'Memorize'), fr(txt('3×'), 'Faça o exercício'), fr(btns(['9 5 2', right], right), `Escolha: ${right}`)]; },
     run(stage, o, api) {
       const sets = { num: '0123456789', letra: 'ABCDEFGHJKLMNPRSTUVZ', emoji: ['⚽', '🏀', '🎾', '🏐', '🥊', '🏓', '🏆', '🚲', '🏊', '🥇'] };
       const src = [...sets[o.tipo || 'num']];
@@ -193,7 +193,7 @@ const GAMES = {
         const n = o.q || [3, 4, 5][o.lv], seq = Array.from({ length: n }, () => pick(src));
         stage.innerHTML = `<div class="hint">memorize</div><div class="huge" style="font-size:min(12vw,70px)">${seq.join(' ')}</div>`;
         api.after(900 + n * 500, () => {
-          stage.innerHTML = `<div class="big">${o.tarefa || '3 agachamentos'} 🏋️</div>`;
+          stage.innerHTML = `<div class="big">${o.tarefa || '3 agachamentos'}</div>`;
           api.after(5000, () => {
             const ans = o.ordem === 'inv' ? [...seq].reverse() : o.ordem === 'cresc' ? [...seq].sort() : seq, right = ans.join(' ');
             const set = new Set([right]);

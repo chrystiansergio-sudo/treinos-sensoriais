@@ -6,11 +6,11 @@ const NIVEIS = ['Fácil', 'Médio', 'Difícil'];
 const COR_CAT = { 'Atenção': '#2563eb', 'Reação': '#ea580c', 'Controle de impulso': '#e11d48', 'Memória': '#7c3aed', 'Flexibilidade': '#0d9488', 'Raciocínio': '#ca8a04', 'Linguagem': '#db2777', 'Movimento': '#16a34a' };
 const day = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-let db = { alunos: ['Aluno 1'], atual: 'Aluno 1', fav: [], hist: [], som: true };
+let db = { alunos: ['Aluno 1'], atual: 'Aluno 1', fav: [], hist: [], som: true, perfis: {}, feitos: [], externos: {} };
 try { Object.assign(db, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { console.error(e); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { console.error(e); } };
 
-const ui = { tab: 'inicio', cat: '', busca: '', periodo: 'semana', jogo: '' };
+const ui = { tab: 'inicio', cat: '', busca: '', periodo: 'semana', jogo: '', dia: 0 };
 const meus = () => db.hist.filter(h => h.aluno === db.atual);
 function toast(t) {
   const el = $('#toast'); el.textContent = t; el.hidden = false;
@@ -31,7 +31,7 @@ const enviarOpcao = (jogo, i) => enviar(`Seu exercício de hoje: ${GAMES[jogo].n
 const enviarTreino = t => enviar(`Seu treino de hoje: ${t.nome} 🧠💪\nToque no link, veja o exemplo e comece.`, `${baseUrl()}#t=${t.id}`);
 
 /* ---------- telas ---------- */
-const star = id => `<button class="star ${db.fav.includes(id) ? 'on' : ''}" data-act="fav" data-v="${id}" aria-label="Favoritar">★</button>`;
+const star = id => `<button class="star ${db.fav.includes(id) ? 'on' : ''}" data-act="fav" data-v="${id}" aria-label="Favoritar">${ic('estrela')}</button>`;
 const gameCard = id => { const g = GAMES[id]; return `<div class="tile" style="--c:${COR_CAT[g.cat]}">${star(id)}<button class="go" data-act="jogo" data-v="${id}"><em>${g.icon}</em><b>${g.nome}</b><p>${g.desc}</p><span class="pill">10 opções ▶</span></button></div>`; };
 const minutos = t => Math.max(1, Math.round(t.partes.reduce((s, [j, i]) => s + opcao(j, i).secs, 0) / 60));
 const treinoCard = t => `<div class="tile" style="--c:#1d4ed8">${star(t.id)}<button class="go" data-act="treino" data-v="${t.id}"><em>${t.icon}</em><b>${t.nome}</b><p>${t.partes.map(([j]) => GAMES[j].nome).join(' · ')}</p><span class="pill">${minutos(t)} min ▶</span></button></div>`;
@@ -39,18 +39,28 @@ const chips = (items, cur, act) => `<div class="chips">${items.map(([v, t]) => `
 const fileira = (titulo, cards) => `<h2>${titulo}</h2><div class="rowx">${cards}</div>`;
 const favCard = id => GAMES[id] ? gameCard(id) : TREINOS.filter(t => t.id === id).map(treinoCard).join('');
 
+const semanaDe = base => [0, 1, 2, 3, 4, 5, 6].map(i => { const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - (base.getDay() + 6) % 7 + i); return d; });
+const feito = (data, chave) => db.feitos.some(f => f.aluno === db.atual && f.data === data && f.chave === chave);
+const dataPlano = () => semanaDe(new Date())[ui.dia];
+
 function vInicio() {
-  const doDia = TREINOS[Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) % TREINOS.length];
-  const feitos = new Set(meus().map(h => h.data)), hoje = new Date();
-  const semana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((l, i) => {
-    const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - hoje.getDay() + i);
-    return `<div class="${feitos.has(day(d)) ? 'done' : ''}"><i>${feitos.has(day(d)) ? '✓' : d.getDate()}</i>${l}</div>`;
-  }).join('');
+  const perfil = db.perfis[db.atual], hoje = day();
+  if (!perfil) return '<h1>Seu treino do dia</h1><button class="btn full" data-act="editar">Preencher meus dados</button>';
+  const semana = semanaDe(new Date()), data = semana[ui.dia], plano = planoDoDia(perfil, data), quando = day(data);
+  const nomes = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
   const favs = db.fav.map(favCard).join('');
-  return `<button class="banner teal" data-act="tab" data-v="jogos"><b>Atividades sensoriais</b>12 jogos, 120 opções para treinar corpo e mente.<em>🧠</em></button>
-    <button class="banner yellow" data-act="treino" data-v="${doDia.id}"><b>Seu treino do dia!</b>${doDia.nome} · ${minutos(doDia)} min<em>🏃</em></button>
-    <button class="banner orange" data-act="enviarApp"><b>Enviar para o aluno</b>Mande o app para treinar em casa.<em>📲</em></button>
-    <div class="week">${semana}</div>
+  const total = plano.filter(c => feito(quando, c.chave)).length;
+  return `<h1>Seu treino do dia</h1><p class="mut">Perfil ${plano[0].grupo}${perfil.esporte !== 'Nenhum' ? ' · ' + esc(perfil.esporte) : ''} · ${total} de 4 concluídos</p>
+    <div class="week">${semana.map((d, i) => { const k = day(d), ok = db.feitos.some(f => f.aluno === db.atual && f.data === k);
+      return `<button class="${i === ui.dia ? 'sel' : ''} ${ok ? 'done' : ''}" data-act="dia" data-v="${i}"><i>${ok ? ic('check') : d.getDate()}</i>${nomes[i]}</button>`; }).join('')}</div>
+    ${plano.map((c, k) => { const ok = feito(quando, c.chave); return `<button class="plano ${ok ? 'ok' : ''}" style="--c:${c.cor}" data-act="plano" data-v="${k}">
+      <span class="bola">${ic(ok ? 'check' : c.icon)}</span><span class="txt"><small>OPÇÃO ${k + 1}${ok ? ' · CONCLUÍDO' : ''}</small><b>${c.nome}</b>
+      <span>${c.atividades.map(x => x.nome).join(' + ')} · ${Math.round(c.atividades.reduce((s, x) => s + x.secs, 0) / 60) || 1} min</span></span></button>`; }).join('')}
+    ${quando === hoje ? '' : '<p class="mut">Você está vendo outro dia da semana.</p>'}
+    <h2>Mais opções</h2>
+    <button class="banner teal" data-act="tab" data-v="jogos"><b>Atividades sensoriais</b>12 jogos, 120 opções.<em>${ic('cerebro')}</em></button>
+    <button class="banner yellow" data-act="lembrete"><b>Lembrete diário</b>Receba o aviso do treino no celular.<em>${ic('sino')}</em></button>
+    <button class="banner orange" data-act="enviarApp"><b>Enviar para o aluno</b>Mande o app para treinar em casa.<em>${ic('enviar')}</em></button>
     ${favs ? fileira('Seus favoritos', favs) : ''}
     ${fileira('Destaques da semana', ['cores', 'comando', 'escada', 'lados', 'radar'].map(gameCard).join(''))}`;
 }
@@ -77,10 +87,10 @@ function vLista(titulo, cats) {
 
 function vOpcoes() {
   const id = ui.jogo, g = GAMES[id];
-  return `<button class="voltar" data-act="tab" data-v="jogos">‹ Voltar</button><h1>${g.icon} ${g.nome}</h1><p class="mut">Escolha 1 das 10 opções. Toque em 📲 para mandar ao aluno.</p>
+  return `<button class="voltar" data-act="tab" data-v="jogos">‹ Voltar</button><h1>${g.icon} ${g.nome}</h1><p class="mut">Escolha 1 das 10 opções. Toque no avião de papel para mandar ao aluno.</p>
     ${OPCOES[id].map((_, i) => { const x = opcao(id, i); return `<div class="opcao" style="--c:${COR_CAT[g.cat]}"><button class="go" data-act="opcao" data-v="${id}.${i}">
       <span class="n">${i + 1}</span><span><b>${x.nome}</b><small>${MOVS[x.mov][0]} · ${NIVEIS[x.o.lv]} · ${x.secs}s</small></span></button>
-      <button class="send" data-act="enviarOpcao" data-v="${id}.${i}" aria-label="Enviar ao aluno">📲</button></div>`; }).join('')}`;
+      <button class="send" data-act="enviarOpcao" data-v="${id}.${i}" aria-label="Enviar ao aluno">${ic('enviar')}</button></div>`; }).join('')}`;
 }
 
 function vResultados() {
@@ -100,31 +110,83 @@ function vResultados() {
     }).join('')}`;
 }
 
+const pontosDe = (a, desde) => db.hist.filter(h => h.aluno === a && h.data >= desde).reduce((s, h) => s + h.pontos, 0);
+const haSeteDias = () => day(new Date(Date.now() - 6 * 864e5));
 function vRanking() {
-  const limite = ui.periodo === 'semana' ? day(new Date(Date.now() - 6 * 864e5)) : '';
-  const r = db.alunos.map(a => ({ a, p: db.hist.filter(h => h.aluno === a && h.data >= limite).reduce((s, h) => s + h.pontos, 0) })).sort((x, y) => y.p - x.p);
+  const sem = ui.periodo === 'semana', limite = sem ? haSeteDias() : '';
+  const r = db.alunos.map(a => ({ a, p: pontosDe(a, limite) }))
+    .concat(Object.values(db.externos).filter(e => !db.alunos.includes(e.nome)).map(e => ({ a: e.nome, p: sem ? (e.data >= limite ? e.semana : 0) : e.total, fora: e.data })))
+    .sort((x, y) => y.p - x.p);
   return `<h1>Ranking</h1>${chips([['semana', 'Últimos 7 dias'], ['tudo', 'Geral']], ui.periodo, 'periodo')}
-    <div class="card">${r.map((x, i) => `<div class="row"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + 'º'} ${esc(x.a)}</span><b>${x.p} pts</b></div>`).join('')}</div>
-    <p class="mut">O ranking compara os alunos cadastrados neste aparelho.</p>`;
+    <div class="card">${r.map((x, i) => `<div class="row"><span><b class="pos p${i + 1}">${i + 1}</b> ${esc(x.a)}${x.fora ? ` <span class="mut">(${x.fora.split('-').reverse().slice(0, 2).join('/')})</span>` : ''}</span><b>${x.p} pts</b></div>`).join('')}</div>
+    <button class="btn full" data-act="meuCodigo">${ic('enviar')} Enviar minha pontuação</button>
+    <form id="codigo" class="card"><b>Adicionar aluno ao ranking</b><p class="mut">Cole a mensagem de pontuação que o aluno te mandou.</p><input name="codigo" placeholder="Cole aqui" required autocomplete="off"><button class="btn full">Adicionar</button></form>`;
 }
 
 function vAlunos() {
-  return `<h1>Quem vai treinar?</h1><div class="card">${db.alunos.map((a, i) => `<div class="row"><button class="chip ${a === db.atual ? 'on' : ''}" data-act="usar" data-v="${i}">${esc(a)}</button>${db.alunos.length > 1 ? `<button class="mut" data-act="remover" data-v="${i}">remover</button>` : ''}</div>`).join('')}</div>
-    <form id="novo"><input name="nome" placeholder="Nome do aluno" maxlength="30" required autocomplete="off"><button class="btn full">Adicionar</button></form>
+  const p = db.perfis[db.atual];
+  return `<h1>Meu perfil</h1>${p ? `<div class="card">${[['Nome', db.atual], ['Idade', p.idade + ' anos'], ['Altura', p.altura + ' cm'], ['Peso', p.peso + ' kg'], ['Nível', NIVEL_ALUNO[p.nivel]], ['Esporte', p.esporte], ['Objetivo', p.objetivo], ['Lesão ou restrição', p.restricao === 'sim' ? 'Sim' : 'Não']]
+      .map(([k, v]) => `<div class="row"><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    <button class="btn full" data-act="editar">Editar meus dados</button>
+    <button class="btn ghost full" data-act="ficha">${ic('enviar')} Enviar minha ficha ao personal</button>` : ''}
+    <h2>Quem vai treinar?</h2><div class="card">${db.alunos.map((a, i) => `<div class="row"><button class="chip ${a === db.atual ? 'on' : ''}" data-act="usar" data-v="${i}">${esc(a)}</button>${db.alunos.length > 1 ? `<button class="mut" data-act="remover" data-v="${i}">remover</button>` : ''}</div>`).join('')}</div>
+    <button class="btn ghost full" data-act="novoAluno">${ic('mais')} Cadastrar outro aluno</button>
+    <button class="btn ghost full" data-act="lembrete">${ic('sino')} Lembrete diário</button>
     <button class="btn ghost full" data-act="som">Som e voz: ${db.som ? 'ligados' : 'desligados'}</button>
-    <button class="btn ghost full" data-act="enviarApp">📲 Enviar o app para um aluno</button>`;
+    <button class="btn ghost full" data-act="enviarApp">${ic('enviar')} Enviar o app para um aluno</button>`;
 }
 
-const TABS = { treinos: ['📋', 'Treino'], jogos: ['🎮', 'Jogos'], inicio: ['🏠', 'Início'], resultados: ['📈', 'Resultados'], ranking: ['🏆', 'Ranking'] };
+/* ---------- cadastro ---------- */
+function cadastro(nome, depois) {
+  const p = db.perfis[nome] || {};
+  const sel = (n, ops, v) => `<select name="${n}" required><option value="">Escolha</option>${ops.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const num = (n, rot, v, min, max) => `<label>${rot}<input name="${n}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v || ''}" required></label>`;
+  stop(); session = { cadastro: nome, depois };
+  play().hidden = false; document.body.style.overflow = 'hidden';
+  show(`<h1>${p.idade ? 'Meus dados' : 'Bem-vindo!'}</h1><p class="mut center">Com essas informações o app monta o seu treino do dia. Elas ficam só neste aparelho.</p>
+    <form id="cadastro"><label>Seu nome<input name="nome" maxlength="30" required value="${nome && nome !== 'Aluno 1' ? esc(nome) : ''}" autocomplete="off"></label>
+    <div class="tres">${num('idade', 'Idade', p.idade, 4, 100)}${num('altura', 'Altura (cm)', p.altura, 80, 230)}${num('peso', 'Peso (kg)', p.peso, 12, 250)}</div>
+    <label>Seu nível${sel('nivel', Object.entries(NIVEL_ALUNO), p.nivel)}</label>
+    <label>Qual esporte você faz?${sel('esporte', ESPORTES.map(x => [x, x]), p.esporte)}</label>
+    <label>Seu objetivo${sel('objetivo', OBJETIVOS.map(x => [x, x]), p.objetivo)}</label>
+    <label>Tem lesão, dor ou restrição médica?${sel('restricao', [['nao', 'Não'], ['sim', 'Sim']], p.restricao)}</label>
+    <p class="mut">Se tiver restrição, problema de coração ou tontura, fale com seu personal ou médico antes de treinar. Menores de idade: preencha com um responsável.</p>
+    <button class="btn full">Salvar e ver meu treino</button>${db.perfis[db.atual] ? '<button type="button" class="btn ghost full" data-play="sair">Cancelar</button>' : ''}</form>`);
+}
+function salvarCadastro(f) {
+  const d = Object.fromEntries(new FormData(f)), antigo = session.cadastro, depois = session.depois;
+  const nome = d.nome.trim();
+  if (!nome) return;
+  if (nome !== antigo && db.alunos.includes(nome)) return toast('Já existe um aluno com esse nome');
+  if (antigo && db.alunos.includes(antigo)) {
+    db.alunos[db.alunos.indexOf(antigo)] = nome;
+    [...db.hist, ...db.feitos].forEach(h => { if (h.aluno === antigo) h.aluno = nome; });
+    delete db.perfis[antigo];
+  } else db.alunos.push(nome);
+  db.perfis[nome] = { idade: +d.idade, altura: +d.altura, peso: +d.peso, nivel: d.nivel, esporte: d.esporte, objetivo: d.objetivo, restricao: d.restricao };
+  db.atual = nome; save(); ui.tab = 'inicio'; close();
+  if (depois) depois();
+}
+
+/* ---------- lembrete ---------- */
+function lembrete() {
+  session = {}; play().hidden = false; document.body.style.overflow = 'hidden';
+  show(`<h1>Lembrete diário</h1><p class="center">"${MSG_LEMBRETE}"</p><p class="mut center">O aviso toca todo dia pelo calendário do celular. Escolha o horário e confirme em "Adicionar".</p>
+    <h2>iPhone</h2><div class="seg">${HORAS.map(h => `<a class="chip" href="lembrete-${h}.ics">${+h}h</a>`).join('')}</div>
+    <h2>Android (Google Agenda)</h2><div class="seg">${HORAS.map(h => `<a class="chip" target="_blank" rel="noopener" href="${linkGoogle(h)}">${+h}h</a>`).join('')}</div>
+    <button class="btn ghost full" data-play="sair">Voltar</button>`);
+}
+
+const TABS = { treinos: 'Treino', jogos: 'Jogos', inicio: 'Início', resultados: 'Resultados', ranking: 'Ranking' };
 function render() {
-  $('#top').innerHTML = `<button class="avatar" data-act="tab" data-v="alunos" aria-label="Trocar aluno">👤</button><button class="ola" data-act="tab" data-v="alunos">Olá, ${esc(db.atual)}</button><div class="marca"><img src="icon-192.png?v=2" alt=""><span>Treinos<br>Sensoriais</span></div>`;
+  $('#top').innerHTML = `<button class="avatar" data-act="tab" data-v="alunos" aria-label="Meu perfil">${ic('pessoa')}</button><button class="ola" data-act="tab" data-v="alunos">Olá, ${esc(db.atual)}</button><div class="marca"><img src="icon-192.png?v=2" alt=""><span>Treinos<br>Sensoriais</span></div>`;
   $('#view').innerHTML = {
     inicio: vInicio, resultados: vResultados, ranking: vRanking, alunos: vAlunos, opcoes: vOpcoes,
     treinos: () => vLista('Treinos', Object.keys(PUBLICOS)),
     jogos: () => vLista('Jogos', [...new Set(Object.values(GAMES).map(g => g.cat))])
   }[ui.tab]();
   const cur = ui.tab === 'opcoes' ? 'jogos' : ui.tab;
-  $('#nav').innerHTML = Object.entries(TABS).map(([k, [i, t]]) => `<button class="${k === cur ? 'on' : ''}" data-act="tab" data-v="${k}"><em>${i}</em>${t}</button>`).join('');
+  $('#nav').innerHTML = Object.entries(TABS).map(([k, t]) => `<button class="${k === cur ? 'on' : ''}" data-act="tab" data-v="${k}">${ic(k)}${t}</button>`).join('');
 }
 
 /* ---------- motor de jogo ---------- */
@@ -155,20 +217,21 @@ function stop() {
 function close() { stop(); session = null; play().hidden = true; document.body.style.overflow = ''; render(); }
 
 // fila: lista de opções (jogo + ajustes)
-function open(queue, nome, treino) {
+function open(queue, nome, treino, plano) {
   stop();
-  session = { queue, nome, treino, i: 0 };
+  session = { queue, nome, treino, plano, i: 0 };
   play().hidden = false; document.body.style.overflow = 'hidden';
   intro();
 }
 const openOpcao = (j, i) => open([opcao(j, i)], GAMES[j].nome);
 const openTreino = t => open(t.partes.map(([j, i]) => opcao(j, i)), t.nome, t);
+const openPlano = k => { const c = planoDoDia(db.perfis[db.atual], dataPlano())[k]; open(c.atividades, c.nome, null, { chave: c.chave, data: day(dataPlano()) }); };
 
 function intro() {
   stop();
   const x = session.queue[session.i], g = GAMES[x.jogo], mov = MOVS[x.mov];
   const frames = g.demo(x.o);
-  show(`${session.treino ? `<p class="mut center">${session.nome} · atividade ${session.i + 1} de ${session.queue.length}</p>` : ''}
+  show(`${session.queue.length > 1 ? `<p class="mut center">${session.nome} · atividade ${session.i + 1} de ${session.queue.length}</p>` : ''}
     <h1>${g.icon} ${x.nome}</h1><p class="mut center">${g.nome} · opção ${x.i + 1} de 10</p>
     <div class="exemplo"><div class="col"><small>O MOVIMENTO</small>${figura(x.mov)}<b>${mov[0]}</b></div>
       <div class="col"><small>NA TELA (exemplo)</small><div class="tela"></div><b class="legenda"></b></div></div>
@@ -177,7 +240,7 @@ function intro() {
     <b>Tempo</b><div class="seg">${[...new Set([30, 45, 60, 90, 120, x.secs])].sort((a, b) => a - b).map(s => `<button class="chip ${s === x.secs ? 'on' : ''}" data-play="tempo" data-v="${s}">${s}s</button>`).join('')}</div>
     <button class="btn full" data-play="start">Começar ▶</button>
     <button class="btn ghost full" data-play="treinar">Praticar 15s sem valer</button>
-    <button class="btn ghost full" data-play="enviar">📲 Enviar ao aluno</button>
+    <button class="btn ghost full" data-play="enviar">${ic('enviar')} Enviar ao aluno</button>
     <button class="btn ghost full" data-play="sair">Voltar</button>`);
   let n = 0;
   const step = () => {
@@ -240,10 +303,16 @@ function finish() {
   db.hist.push(r); db.hist = db.hist.slice(-2000); save();
   s.ultimo = r;
   const prox = s.i + 1 < s.queue.length;
-  show(`<h1>Muito bem! 🎉</h1><div class="card">${x.jogo === 'comando' ? `<div class="row"><span>Deslocamentos</span><b>${s.moves}</b></div>` : `
+  if (!prox) {
+    const data = s.plano ? s.plano.data : day(), chave = s.plano ? s.plano.chave : s.treino ? s.treino.id : `${x.jogo}.${x.i}`;
+    if (!db.feitos.some(f => f.aluno === db.atual && f.data === data && f.chave === chave)) db.feitos.push({ aluno: db.atual, data, chave });
+    db.feitos = db.feitos.slice(-2000); save();
+  }
+  show(`<div class="selo">${ic('check')}</div><h1>${prox ? 'Muito bem!' : 'Treino concluído!'}</h1><div class="card">${x.jogo === 'comando' ? `<div class="row"><span>Deslocamentos</span><b>${s.moves}</b></div>` : `
     <div class="row"><span>Pontos</span><b>${s.points}</b></div><div class="row"><span>Acertos</span><b>${s.hits}</b></div><div class="row"><span>Erros</span><b>${s.misses}</b></div>
     ${reac ? `<div class="row"><span>Reação média</span><b>${reac} ms</b></div>` : ''}`}</div>
     ${prox ? '<button class="btn full" data-play="proximo">Próxima atividade ▶</button>' : '<button class="btn full" data-play="repetir">Fazer de novo</button>'}
+    ${prox ? '' : `<label class="btn full foto">${ic('camera')} Tirar foto e postar<input type="file" id="foto" accept="image/*" capture="user" hidden></label>`}
     <button class="btn ghost full" data-play="resultado">Enviar resultado ao personal</button>
     <button class="btn ghost full" data-play="sair">Sair</button>`);
 }
@@ -269,22 +338,32 @@ const PLAY = {
   sair: () => close(),
   proximo: () => { session.i++; intro(); },
   repetir: () => intro(),
+  postar: async () => {
+    const foto = session.foto;
+    if (navigator.canShare && navigator.canShare({ files: [foto.file] })) {
+      if (navigator.clipboard) navigator.clipboard.writeText(LEGENDA).catch(() => {});
+      try { await navigator.share({ files: [foto.file] }); } catch (e) { if (e.name !== 'AbortError') toast('Não foi possível compartilhar'); }
+      return;
+    }
+    const a = document.createElement('a'); a.href = foto.url; a.download = foto.file.name; a.click();
+  },
   resultado: () => { const r = session.ultimo, x = atual();
     enviar(`Resultado de ${r.aluno}: ${GAMES[r.jogo].nome} - ${x.nome}\nPontos: ${r.pontos} · Acertos: ${r.acertos} · Erros: ${r.erros}${r.reacao ? ` · Reação: ${r.reacao} ms` : ''}`); }
 };
 
 /* ---------- eventos ---------- */
 const ACT = {
-  tab: v => { ui.tab = v; ui.cat = ''; ui.busca = ''; window.scrollTo(0, 0); },
+  dia: v => ui.dia = +v,
+  tab: v => { if (v === 'inicio') ui.dia = (new Date().getDay() + 6) % 7; ui.tab = v; ui.cat = ''; ui.busca = ''; window.scrollTo(0, 0); },
   jogo: v => { ui.jogo = v; ui.tab = 'opcoes'; window.scrollTo(0, 0); },
   cat: v => ui.cat = v,
   periodo: v => ui.periodo = v,
   fav: v => { db.fav = db.fav.includes(v) ? db.fav.filter(x => x !== v) : [...db.fav, v]; save(); },
-  usar: v => { db.atual = db.alunos[+v]; save(); ui.tab = 'inicio'; },
+  usar: v => { db.atual = db.alunos[+v]; save(); ui.tab = 'inicio'; if (!db.perfis[db.atual]) setTimeout(() => cadastro(db.atual)); },
   remover: v => {
     const nome = db.alunos[+v];
     if (!confirm(`Remover ${nome} e todos os resultados? Não dá para desfazer.`)) return;
-    db.alunos.splice(+v, 1); db.hist = db.hist.filter(h => h.aluno !== nome);
+    db.alunos.splice(+v, 1); db.hist = db.hist.filter(h => h.aluno !== nome); db.feitos = db.feitos.filter(h => h.aluno !== nome); delete db.perfis[nome];
     if (db.atual === nome) db.atual = db.alunos[0]; save();
   },
   som: () => { db.som = !db.som; save(); }
@@ -294,6 +373,12 @@ const OPEN = {
   opcao: v => { const [j, i] = v.split('.'); openOpcao(j, +i); },
   treino: v => openTreino(TREINOS.find(t => t.id === v)),
   enviarApp: () => enviarApp(),
+  plano: v => openPlano(+v),
+  editar: () => cadastro(db.atual),
+  novoAluno: () => cadastro(''),
+  lembrete: () => lembrete(),
+  ficha: () => { const p = db.perfis[db.atual]; enviar(`Minha ficha - ${db.atual}\nIdade: ${p.idade} · Altura: ${p.altura} cm · Peso: ${p.peso} kg\nNível: ${NIVEL_ALUNO[p.nivel]} · Esporte: ${p.esporte}\nObjetivo: ${p.objetivo}\nRestrição: ${p.restricao === 'sim' ? 'Sim' : 'Não'}`); },
+  meuCodigo: () => enviar(`Minha pontuação nos Treinos Sensoriais (cole no Ranking):\n${gerarCodigo({ nome: db.atual, semana: pontosDe(db.atual, haSeteDias()), total: pontosDe(db.atual, ''), data: day() })}`),
   enviarOpcao: v => { const [j, i] = v.split('.'); enviarOpcao(j, +i); },
   resumo: () => { const h = meus(), hoje = h.filter(x => x.data >= day(new Date(Date.now() - 6 * 864e5)));
     enviar(`Resultados de ${db.atual} (últimos 7 dias)\nAtividades: ${hoje.length}\nDias de treino: ${new Set(hoje.map(x => x.data)).size}\nPontos: ${hoje.reduce((s, x) => s + x.pontos, 0)}`); }
@@ -309,21 +394,35 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'busca') { ui.busca = e.target.value; $('#lista').innerHTML = lista(); } });
 document.addEventListener('submit', e => {
   e.preventDefault();
-  const nome = new FormData(e.target).get('nome').trim();
-  if (!nome) return;
-  if (!db.alunos.includes(nome)) db.alunos.push(nome);
-  db.atual = nome; save(); ui.tab = 'inicio'; render();
+  if (e.target.id === 'cadastro') return salvarCadastro(e.target);
+  const r = lerCodigo(new FormData(e.target).get('codigo'));
+  if (!r) return toast('Código inválido');
+  db.externos[r.nome] = r; save(); render(); toast(`${r.nome} está no ranking`);
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'foto' || !e.target.files[0] || !session) return;
+  const s = session, titulo = s.nome;
+  try {
+    s.foto = await fotoComSelo(e.target.files[0], titulo);
+    if (s !== session) return;
+    show(`<h1>Sua foto</h1><img class="previa" src="${s.foto.url}" alt="Foto com selo de treino finalizado">
+      <button class="btn full" data-play="postar">${ic('enviar')} Postar no Instagram</button>
+      <p class="mut center">Na lista que abrir, escolha Instagram. A legenda já fica copiada: é só colar.</p>
+      <button class="btn ghost full" data-play="sair">Concluir</button>`);
+  } catch (err) { toast('Não consegui abrir essa foto'); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && session && session.timer && $('#tempo')) pause(); });
 
 // link enviado pelo personal: #j=jogo.opção ou #t=treino
 function abrirLink() {
+  if (!db.perfis[db.atual]) return cadastro(db.atual, abrirLink);
   const j = location.hash.match(/^#j=([a-z]+)\.(\d)$/), t = location.hash.match(/^#t=(p\dt\d)$/);
   if (j && Object.hasOwn(OPCOES, j[1])) openOpcao(j[1], +j[2]);
   else if (t) { const x = TREINOS.find(q => q.id === t[1]); if (x) openTreino(x); }
 }
 window.addEventListener('hashchange', abrirLink);
 
-render();
+ui.dia = (new Date().getDay() + 6) % 7;
+if (db.perfis[db.atual]) render();
 abrirLink();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
