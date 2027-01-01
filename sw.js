@@ -1,6 +1,6 @@
 // Rede primeiro, cache como reserva para usar sem internet.
-const CACHE = 'treinos-sensoriais-v1';
-const FILES = ['./', 'index.html', 'style.css', 'games.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'treinos-sensoriais-v2';
+const FILES = ['./', 'index.html', 'style.css', 'games.js', 'data.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
