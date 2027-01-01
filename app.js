@@ -179,7 +179,7 @@ function lembrete() {
 
 const TABS = { treinos: 'Treino', jogos: 'Jogos', inicio: 'Início', resultados: 'Resultados', ranking: 'Ranking' };
 function render() {
-  $('#top').innerHTML = `<button class="avatar" data-act="tab" data-v="alunos" aria-label="Meu perfil">${ic('pessoa')}</button><button class="ola" data-act="tab" data-v="alunos">Olá, ${esc(db.atual)}</button><div class="marca"><img src="icon-192.png?v=2" alt=""><span>Treinos<br>Sensoriais</span></div>`;
+  $('#top').innerHTML = `<button class="avatar" data-act="tab" data-v="alunos" aria-label="Meu perfil">${ic('pessoa')}</button><button class="ola" data-act="tab" data-v="alunos">Olá, ${esc(db.atual)}</button><div class="marca"><img src="icon-192.png?v=3" alt=""><span>Treinos<br>Sensoriais</span></div>`;
   $('#view').innerHTML = {
     inicio: vInicio, resultados: vResultados, ranking: vRanking, alunos: vAlunos, opcoes: vOpcoes,
     treinos: () => vLista('Treinos', Object.keys(PUBLICOS)),
